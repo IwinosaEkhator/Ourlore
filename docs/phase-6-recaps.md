@@ -1,0 +1,9 @@
+# Phase 6 recap rollout
+
+Apply `supabase/migrations/0007_recap_privacy_audio.sql` after the already applied `0006_recaps.sql`. No new environment variables or paid services are required. Existing memories, media and memberships supply the data; no recap statistics are persisted. The new `recap-audio` bucket is private. Run the existing media cleanup job to retry failed removals and reclaim orphaned audio.
+
+Studio members can generate a group recap and view a private personal recap. The owner can edit and publish the group recap. Public playback requires the yearbook and recap section to be enabled, a published recap, and at least one currently published album. Each media request is checked again through the existing yearbook route. Per-album consent separately controls public place names and map pins. Existing place names become hidden until the album creator opts in. The PNG photo card is generated on request from currently approved records with `no-store` caching and falls back to a text design when no approved photograph remains.
+
+Owners can upload a private MP3, WAV or Ogg file (4 MB maximum, within the server function request limit), attest to ownership or record a licence reference, then separately approve public playback. Replacing audio resets public approval. Removing or replacing it queues any failed storage cleanup. Public requests check the published recap, group and audio consent on each request. Viewers may also select a local file for their own session. Audio does not autoplay.
+
+Limitations: Rights declarations and references are recorded, but the app cannot independently verify a licence. The embedded OSM map relies on external tiles. Unit tests cover statistics, consent, audio signatures, and gesture boundaries; live database integration, real device gestures, and deployment playback still need verification.

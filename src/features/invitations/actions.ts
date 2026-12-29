@@ -8,7 +8,11 @@ import { requireOwner } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendInvitationEmail } from '@/services/invitation-email';
 
-export type InviteResult = { message: string; link?: string };
+export type InviteResult = {
+  message: string;
+  link?: string;
+  tone?: 'success' | 'error';
+};
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 const idSchema = z.string().uuid();
 async function issue(
@@ -67,6 +71,7 @@ async function issue(
   const link = new URL(`/invite/${token}`, base).toString();
   const delivery = await sendInvitationEmail(address, link);
   return {
+    tone: delivery === 'failed' ? 'error' : 'success',
     message:
       delivery === 'sent'
         ? `Invitation email accepted for ${address}. You can also copy the link below.`

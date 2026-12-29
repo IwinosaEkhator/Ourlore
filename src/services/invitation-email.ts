@@ -1,4 +1,5 @@
 import 'server-only';
+import { invitationMessage } from './invitation-template';
 
 export async function sendInvitationEmail(
   to: string,
@@ -8,6 +9,7 @@ export async function sendInvitationEmail(
   const secret = process.env.MAILJET_SECRET_KEY;
   const from = process.env.MAILJET_FROM_EMAIL;
   if (!key || !secret || !from) return 'unconfigured';
+  const message = invitationMessage(link);
   try {
     const response = await fetch('https://api.mailjet.com/v3.1/send', {
       method: 'POST',
@@ -20,8 +22,9 @@ export async function sendInvitationEmail(
           {
             From: { Email: from, Name: 'OurLore' },
             To: [{ Email: to }],
-            Subject: 'Your invitation to OurLore',
-            TextPart: `You've been invited to join OurLore. Open this private link to create your account: ${link}\n\nThis link expires in seven days and can only be used once. If you weren't expecting it, you can ignore this email.`,
+            Subject: message.subject,
+            TextPart: message.text,
+            HTMLPart: message.html,
           },
         ],
       }),

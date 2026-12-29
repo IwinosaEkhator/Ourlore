@@ -1,32 +1,29 @@
 import Link from 'next/link';
-export default function Home() {
-  return (
-    <main className="shell">
-      <section className="grid min-h-[75vh] items-center gap-10 py-20 md:grid-cols-2">
-        <div>
-          <p className="eyebrow">A year worth remembering · Est. 2026</p>
-          <h1 className="display my-9">
-            Life happens.
-            <br />
-            <em className="text-[#a35d41]">Memories stay.</em>
-          </h1>
-          <p className="muted max-w-md text-lg leading-relaxed">
-            The little moments, the big nights, the people who made it all feel
-            like ours. Collected here, one story at a time.
-          </p>
-          <Link className="button mt-10" href="/memories">
-            Explore the yearbook <span aria-hidden>↗</span>
-          </Link>
-        </div>
-        <div className="paper-card relative mx-auto flex aspect-[4/5] w-full max-w-md rotate-2 items-end bg-[#d9c2a6] p-8">
-          <div className="absolute inset-5 border border-white/60" />
-          <p className="relative text-5xl leading-none text-[#332d29]">
-            Made for
-            <br />
-            <em>the good days.</em>
-          </p>
-        </div>
-      </section>
-    </main>
-  );
+import type { Metadata } from 'next';
+import { getPublishedGroup,getPublishedPeople,getPublicMemories,getPublicMedia,sectionVisible } from '@/services/public-yearbook';
+import { YearbookMemoryCard } from '@/components/yearbook-memory-card';
+import { PublicMediaViewer } from '@/components/public-media-viewer';
+import { YearbookShare } from '@/components/yearbook-share';
+export const dynamic='force-dynamic';
+export async function generateMetadata():Promise<Metadata> {
+  const group=await getPublishedGroup();
+  return group?{title:`${group.yearbook_title||group.name} · OurLore`,description:group.description||group.welcome_message||`The public yearbook of ${group.name}.`,openGraph:{title:group.yearbook_title||group.name,description:group.description||group.welcome_message||''}}:{title:'OurLore',robots:{index:false}};
+}
+export default async function Home() {
+  const group=await getPublishedGroup();
+  if(!group)return <main className="yearbook-content min-h-[65vh] py-24"><p className="eyebrow">OurLore</p><h1 className="editorial-heading mt-6">The good days live here.</h1><p className="muted mt-6 font-sans">This yearbook has not been published yet.</p><Link href="/studio" className="button mt-8">Enter Studio</Link></main>;
+  const [featured,recent,photos,videos,people]=await Promise.all([
+    getPublicMemories(group,{featured:true}),getPublicMemories(group),getPublicMedia(group,{kind:'photo',featured:true}),getPublicMedia(group,{kind:'video',featured:true}),getPublishedPeople(group.id),
+  ]);
+  const sections:Record<string,React.ReactNode>={
+    memories:<section key="memories" className="yearbook-content py-20"><div className="flex items-end justify-between gap-3"><div><p className="eyebrow">Featured chapters</p><h2 className="editorial-heading mt-4">The moments we kept.</h2></div><Link href="/memories" className="font-sans text-sm underline">All memories</Link></div>{featured.items.length?<div className="mt-9 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">{featured.items.slice(0,3).map(m=><YearbookMemoryCard key={m.id} memory={m}/>)}</div>:<div className="empty-frame mt-9">Featured memories will appear here when chosen.</div>}<div className="mt-14 border-l border-[#c8bbaa] pl-7"><h3 className="text-3xl">Our timeline.</h3>{recent.items.length?<div className="mt-6 space-y-4">{recent.items.slice(0,5).map(m=><Link key={m.id} href={`/memories/${m.id}`} className="flex flex-wrap gap-4 border-b border-[#ded4c5] pb-4 font-sans text-sm"><span className="muted">{m.starts_at?new Date(m.starts_at).toLocaleDateString('en-NG',{month:'short',year:'numeric'}):'A day'}</span><strong>{m.title}</strong></Link>)}</div>:<p className="muted mt-5 font-sans">No published hangouts yet.</p>}</div></section>,
+    photos:<section key="photos" className="bg-[#e9e1d5] py-20"><div className="yearbook-content"><p className="eyebrow">A little gallery</p><div className="flex items-end justify-between gap-3"><h2 className="editorial-heading mt-4">The still frames.</h2><Link href="/photos" className="font-sans text-sm underline">All photos</Link></div>{photos.items.length?<div className="mt-10"><PublicMediaViewer items={photos.items.slice(0,6)}/></div>:<div className="empty-frame mt-9">No photographs have been featured yet.</div>}<Link href="/photos?collection=group" className="mt-6 inline-block font-sans text-sm underline">Group pictures</Link></div></section>,
+    videos:<section key="videos" className="yearbook-content py-20"><p className="eyebrow">Press play</p><div className="flex items-end justify-between gap-3"><h2 className="editorial-heading mt-4">The days in motion.</h2><Link href="/videos" className="font-sans text-sm underline">All videos</Link></div>{videos.items.length?<div className="mt-10"><PublicMediaViewer items={videos.items.slice(0,3)}/></div>:<div className="empty-frame mt-9">No videos have been featured yet.</div>}</section>,
+    people:<section key="people" className="bg-[#e9e1d5] py-20"><div className="yearbook-content"><p className="eyebrow">Our people</p><h2 className="editorial-heading mt-4">The heart of it all.</h2>{people.length?<div className="mt-10 grid gap-5 sm:grid-cols-3">{people.slice(0,3).map(p=><Link href={`/people/${p.id}`} className="public-person-card" key={p.id}>{p.hasAvatar&&<img className="mb-4 size-20 rounded-full object-cover" src={`/yearbook/media/profile/${p.id}`} loading="lazy" alt=""/>}<h3 className="text-2xl">{p.name}</h3></Link>)}</div>:<div className="empty-frame mt-9">Friends will appear here when they opt in.</div>}<Link className="mt-6 inline-block font-sans text-sm underline" href="/people">Meet everyone</Link></div></section>,
+    places:<section key="places" className="yearbook-content py-20"><p className="eyebrow">The places</p><h2 className="editorial-heading mt-4">Everywhere we went.</h2><p className="muted mt-5 font-sans">The places that held our stories.</p><Link className="button button-outline mt-8" href="/places">Browse places</Link></section>,
+    recap:<section key="recap" className="bg-[#263b35] py-20 text-[#fff8ef]"><div className="yearbook-content"><p className="eyebrow text-[#e9b99f]">Year recap</p><h2 className="editorial-heading mt-4">One year. So many stories.</h2><p className="mt-5 font-sans">A simple entry point to the year while the interactive recap is being prepared.</p><Link className="button mt-8 bg-[#eed8b9] text-[#203629]" href={`/recap/${new Date().getFullYear()}`}>Revisit the year</Link></div></section>,
+  };
+  const order=Array.isArray(group.public_section_order)?group.public_section_order:['memories','photos','videos','people','places','recap'];
+  const cover=group.cover_publish_consent&&group.cover_path?'cover':group.portrait_publish_consent&&group.portrait_path?'portrait':null;
+  return <main style={{'--accent':group.theme_primary||'#a35d41','--ink':group.theme_secondary||'#172321'} as React.CSSProperties}><section className="yearbook-hero" style={cover?{backgroundImage:`linear-gradient(90deg,rgba(13,31,26,.88),rgba(13,31,26,.22)),url(/yearbook/media/${cover})`}:{}}><div className="yearbook-content relative z-10 flex min-h-[650px] flex-col justify-center py-20"><p className="eyebrow text-[#ecd5bd]">{group.name} · Our yearbook</p><h1 className="hero-title mt-10">{group.yearbook_title||<>These were<br/><em>the good days.</em></>}</h1><p className="mt-10 max-w-xl font-sans text-base leading-7 text-[#f8eee1]">{group.welcome_message||group.description||'A place for the moments we chose to remember together.'}</p><div className="mt-8 flex flex-wrap gap-3"><Link className="button bg-[#eed8b9] text-[#203629]" href="/memories">Explore the yearbook</Link><YearbookShare path="/" title={group.name}/></div></div></section>{order.filter((key:string)=>sectionVisible(group,key)).map((key:string)=>sections[key]??null)}</main>;
 }

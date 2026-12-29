@@ -1,5 +1,6 @@
 import { AuthPanel, FormMessage } from '@/components/auth-panel';
 import { requestPasswordReset } from '@/features/auth/actions';
+import { SubmitButton } from '@/components/submit-button';
 export default async function Page({
   searchParams,
 }: {
@@ -27,7 +28,9 @@ export default async function Page({
             required
           />
         </label>
-        <button className="button w-full">Send reset link</button>
+        <SubmitButton className="button w-full" pendingLabel="Sending…">
+          Send reset link
+        </SubmitButton>
       </form>
     </AuthPanel>
   );

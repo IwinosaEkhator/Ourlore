@@ -1,30 +1,8 @@
+'use client';
 import Link from 'next/link';
-const links = [
-  ['Relive', '/studio'],
-  ['Memories', '/studio/memories'],
-  ['Photos', '/studio/photos'],
-  ['Videos', '/studio/videos'],
-  ['People', '/studio/people'],
-  ['Recaps', '/studio/recaps'],
-  ['Publishing', '/studio/publishing'],
-  ['Friends', '/studio/friends'],
-  ['Settings', '/studio/settings'],
-] as const;
+import { usePathname } from 'next/navigation';
+const links=[['Relive','/studio'],['Memories','/studio/memories'],['Recaps','/studio/recaps'],['People','/studio/people'],['More','/studio/settings']] as const;
 export function StudioNav() {
-  return (
-    <nav
-      aria-label="Studio navigation"
-      className="flex flex-wrap gap-3 font-sans text-xs uppercase tracking-wider"
-    >
-      {links.map(([label, href]) => (
-        <Link
-          className="navlink border border-[#d9cfc0] px-3 py-2"
-          href={href}
-          key={href}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
+  const pathname=usePathname();
+  return <nav aria-label="Studio navigation" className="studio-navigation">{links.map(([label,href])=><Link className={`studio-tab ${pathname===href || (href==='/studio/settings' && (pathname.startsWith('/studio/settings') || pathname.startsWith('/studio/friends') || pathname.startsWith('/studio/publishing'))) ? 'studio-tab-active':''}`} href={href} key={href}>{label}</Link>)}</nav>;
 }

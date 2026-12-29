@@ -1,5 +1,6 @@
 import { AuthPanel, FormMessage } from '@/components/auth-panel';
 import { updatePassword } from '@/features/auth/actions';
+import { SubmitButton } from '@/components/submit-button';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,9 @@ export default async function Page({
             required
           />
         </label>
-        <button className="button w-full">Save password</button>
+        <SubmitButton className="button w-full" pendingLabel="Saving…">
+          Save password
+        </SubmitButton>
       </form>
     </AuthPanel>
   );

@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="py-12" aria-label="Loading memories"><div className="mb-8 h-14 w-56 animate-pulse rounded bg-[#e6d9c9]"/><div className="grid gap-5 sm:grid-cols-3">{[1,2,3].map(x=><div className="paper-card h-80 animate-pulse bg-[#e6d9c9]" key={x}/>)}</div></main>}

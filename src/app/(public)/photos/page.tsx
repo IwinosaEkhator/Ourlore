@@ -1,9 +1,5 @@
-import { CollectionPage } from '@/components/collection-page';
-export default function Page() {
-  return (
-    <CollectionPage
-      title="Photos"
-      description="A gallery of the people and places we keep coming back to."
-    />
-  );
+import { PublicGalleryPage } from '@/components/public-gallery-page';
+export const dynamic='force-dynamic';
+export default async function Page({searchParams}:{searchParams:Promise<{year?:string;location?:string;friend?:string;page?:string;collection?:string}>}) {
+  return <PublicGalleryPage kind="photo" filters={await searchParams}/>;
 }

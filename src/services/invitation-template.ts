@@ -1,0 +1,17 @@
+const escapeHtml = (value: string) =>
+  value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        character
+      ]!,
+  );
+
+export function invitationMessage(link: string) {
+  const safeLink = escapeHtml(link);
+  return {
+    subject: 'A little place for our stories — your OurLore invitation',
+    text: `You're invited to OurLore.\n\nA private place to keep the moments, people and stories we want to remember.\n\nAccept your invitation: ${link}\n\nThis link is for you, expires in seven days and can be used once. If you weren't expecting an invitation, you can ignore this message.\n\nLife happens. Memories stay.\nOurLore`,
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your OurLore invitation</title></head><body style="margin:0;padding:0;background:#f7f2e9;color:#172321;font-family:Arial,Helvetica,sans-serif"><div style="display:none;max-height:0;overflow:hidden;opacity:0">A private place for the good days. Your invitation is inside.</div><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f7f2e9"><tr><td align="center" style="padding:32px 16px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px"><tr><td style="padding:0 4px 22px;font-family:Georgia,serif;font-size:30px;font-weight:bold;letter-spacing:-2px">ourlore<span style="color:#a35d41">.</span></td></tr><tr><td style="background:#172b22;padding:48px 40px 42px;color:#fffaf1;border-radius:8px 8px 0 0"><p style="margin:0 0 22px;color:#e2ad8b;font-size:11px;font-weight:bold;letter-spacing:3px">THE GOOD DAYS ARE BETTER TOGETHER</p><h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:48px;font-weight:normal;line-height:1.05;letter-spacing:-2px">You’re invited<br>to <em style="color:#e9b995">OurLore.</em></h1><p style="margin:24px 0 0;color:#e8e6dc;font-size:16px;line-height:1.65">A little corner of the internet for the moments, people and stories we want to remember.</p></td></tr><tr><td style="padding:38px 40px 42px;background:#fffaf1;border:1px solid #e6dccc;border-top:0;border-radius:0 0 8px 8px"><p style="margin:0 0 22px;font-family:Georgia,serif;font-size:24px;line-height:1.3">There’s a place for you in the story.</p><p style="margin:0 0 30px;color:#5c625a;font-size:15px;line-height:1.7">Accept your private invitation, create your account, and join your friends in the Studio.</p><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#a35d41" style="border-radius:4px"><a href="${safeLink}" style="display:inline-block;padding:16px 28px;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none">Accept invitation &rarr;</a></td></tr></table><p style="margin:30px 0 8px;color:#5c625a;font-size:13px;line-height:1.6">This link is for you, expires in seven days, and can be used once. If the button doesn’t work, copy this link:</p><p style="margin:0;overflow-wrap:anywhere;word-break:break-all;font-size:12px;line-height:1.6"><a href="${safeLink}" style="color:#a35d41">${safeLink}</a></p></td></tr><tr><td style="padding:26px 4px;color:#6a7067;font-size:12px;line-height:1.6">Life happens. Memories stay.<br>If you weren’t expecting this invitation, you can ignore this email.</td></tr></table></td></tr></table></body></html>`,
+  };
+}

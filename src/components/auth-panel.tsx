@@ -37,14 +37,14 @@ export function FormMessage({
   return error ? (
     <p
       role="alert"
-      className="border-l-4 border-[#a35d41] bg-[#f5e6dc] p-3 font-sans text-sm"
+      className="my-6 border-l-4 border-[#a35d41] bg-[#f5e6dc] px-4 py-3 font-sans text-sm leading-6"
     >
       {error}
     </p>
   ) : notice ? (
     <p
       role="status"
-      className="border-l-4 border-[#1b2c22] bg-[#e9efdf] p-3 font-sans text-sm"
+      className="my-6 border-l-4 border-[#1b2c22] bg-[#e9efdf] px-4 py-3 font-sans text-sm leading-6"
     >
       {notice}
     </p>

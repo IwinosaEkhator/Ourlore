@@ -1,0 +1,5 @@
+import Link from 'next/link';
+type Memory={id:string;title:string;story:string;starts_at:string|null;location_name:string|null;cover_media_id:string|null};
+export function YearbookMemoryCard({memory}:{memory:Memory}) {
+  return <Link href={`/memories/${memory.id}`} className="yearbook-memory-card group"><div className="overflow-hidden">{memory.cover_media_id?<img className="h-64 w-full object-cover transition duration-700 group-hover:scale-105" src={`/yearbook/media/${memory.cover_media_id}`} loading="lazy" alt=""/>:<div className="flex h-64 items-center justify-center bg-[#dbccb8] text-5xl italic">Good days.</div>}</div><div className="px-1 py-6"><p className="eyebrow">{memory.starts_at?new Date(memory.starts_at).toLocaleDateString('en-NG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Lagos'}):'A day to remember'}</p><h3 className="mt-2 text-3xl group-hover:underline">{memory.title}</h3>{memory.location_name&&<p className="muted mt-2 font-sans text-sm">{memory.location_name}</p>}</div></Link>;
+}

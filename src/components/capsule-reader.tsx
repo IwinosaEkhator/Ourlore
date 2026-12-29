@@ -1,0 +1,3 @@
+'use client';
+import { useState } from 'react';
+export function CapsuleReader({id}:{id:string}){const [body,setBody]=useState<string|null>(null);const [error,setError]=useState('');const [busy,setBusy]=useState(false);return <div><button className="button button-outline" disabled={busy} onClick={async()=>{setBusy(true);const response=await fetch(`/api/studio/capsules/${id}`,{cache:'no-store'});if(response.ok)setBody((await response.json()).body);else setError('This capsule cannot be opened yet.');setBusy(false);}}>{busy?'Opening…':'Open capsule'}</button>{body!==null&&<p className="mt-4 whitespace-pre-wrap text-lg">{body}</p>}{error&&<p role="alert" className="mt-2 font-sans text-sm">{error}</p>}</div>}

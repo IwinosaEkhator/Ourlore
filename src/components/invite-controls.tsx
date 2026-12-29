@@ -1,5 +1,6 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import { useToast } from '@/components/toast';
 import {
   inviteFriend,
   resendInvitation,
@@ -9,6 +10,11 @@ const initial: InviteResult = { message: '' };
 export function InviteForm() {
   const [state, action, pending] = useActionState(inviteFriend, initial);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
+  useEffect(() => {
+    if (state.message)
+      toast(state.message, state.tone ?? (state.link ? 'success' : 'error'));
+  }, [state, toast]);
   return (
     <section className="paper-card p-6 sm:p-8">
       <h2 className="text-3xl">Invite a friend</h2>
@@ -28,8 +34,18 @@ export function InviteForm() {
           placeholder="friend@example.com"
           required
         />
-        <button className="button" disabled={pending}>
-          Invite friend
+        <button className="button" disabled={pending} aria-busy={pending}>
+          {pending ? (
+            <>
+              <span
+                className="inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+                aria-hidden="true"
+              />{' '}
+              Sending invitation…
+            </>
+          ) : (
+            'Invite friend'
+          )}
         </button>
       </form>
       {state.message && (
@@ -62,12 +78,27 @@ export function InviteForm() {
 }
 export function ResendForm({ id }: { id: string }) {
   const [state, action, pending] = useActionState(resendInvitation, initial);
+  const toast = useToast();
+  useEffect(() => {
+    if (state.message)
+      toast(state.message, state.tone ?? (state.link ? 'success' : 'error'));
+  }, [state, toast]);
   return (
     <div>
       <form action={action}>
         <input type="hidden" name="id" value={id} />
         <button className="underline underline-offset-4" disabled={pending}>
-          Resend / new link
+          {pending ? (
+            <>
+              <span
+                className="inline-block size-3 animate-spin rounded-full border-2 border-current border-r-transparent"
+                aria-hidden="true"
+              />{' '}
+              Sending…
+            </>
+          ) : (
+            'Resend / new link'
+          )}
         </button>
       </form>
       {state.message && (

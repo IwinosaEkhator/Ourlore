@@ -1,13 +1,11 @@
 export function StudioPlaceholder({ title }: { title: string }) {
   return (
-    <main className="py-12">
-      <p className="eyebrow">OurLore Studio</p>
-      <h1 className="my-6 text-6xl tracking-tight">{title}</h1>
-      <div className="paper-card max-w-2xl p-8">
-        <p className="text-xl">This workspace is ready for the next phase.</p>
-        <p className="muted mt-3">
-          Content tools will appear here as the private archive is built.
-        </p>
+    <main className="py-16 min-h-[60vh]">
+      <p className="eyebrow">YOUR PRIVATE ARCHIVE</p>
+      <h1 className="editorial-heading my-6">{title}.</h1>
+      <div className="empty-frame max-w-3xl">
+        <h2 className="text-3xl">More good days to come.</h2>
+        <p className="muted mt-3 font-sans text-sm">Nothing has been added here yet. This section opens in a later phase.</p>
       </div>
     </main>
   );

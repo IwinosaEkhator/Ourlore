@@ -1,5 +1,6 @@
 import 'server-only';
 import { invitationMessage } from './invitation-template';
+import { formatEmailSender } from './email-sender';
 
 export async function sendInvitationEmail(
   to: string,
@@ -8,6 +9,7 @@ export async function sendInvitationEmail(
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!key || !from) return 'unconfigured';
+  const sender = formatEmailSender(from);
   const message = invitationMessage(link);
   try {
     const response = await fetch('https://api.resend.com/emails', {
@@ -17,7 +19,7 @@ export async function sendInvitationEmail(
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        from: `OurLore <${from}>`,
+        from: sender,
         to: [to],
         subject: message.subject,
         text: message.text,

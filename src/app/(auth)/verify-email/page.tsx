@@ -1,5 +1,6 @@
 import { AuthPanel, FormMessage } from '@/components/auth-panel';
 import { resendVerification } from '@/features/auth/actions';
+import { SubmitButton } from '@/components/submit-button';
 export default async function Page({
   searchParams,
 }: {
@@ -24,9 +25,12 @@ export default async function Page({
             required
           />
         </label>
-        <button className="button button-outline w-full">
+        <SubmitButton
+          className="button button-outline w-full"
+          pendingLabel="Sending."
+        >
           Resend verification link
-        </button>
+        </SubmitButton>
       </form>
     </AuthPanel>
   );

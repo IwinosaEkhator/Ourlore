@@ -23,6 +23,14 @@ Next.js App Router, TypeScript strict mode, Tailwind CSS, Supabase Auth/PostgreS
 7. Deploy the same environment variables to Vercel (service role as a server-only secret), update the Auth Site URL and allow list to the deployment origin, and apply migrations to that project only after testing in development.
 8. Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run format:check`.
 
+### Auth email designs and redirects
+
+The owner invitation email is sent directly through Resend from `src/services/invitation-template.ts`. Supabase Auth sends confirmation, password recovery and account security emails through its own custom SMTP configuration. Set Supabase **Authentication → Emails → SMTP Settings** to a verified sender (Resend SMTP is supported); setting `RESEND_API_KEY` in Vercel does not configure Supabase Auth mail.
+
+The branded Supabase HTML templates are in `supabase/email-templates/`, with matching subjects in `subjects.json`. For a hosted project, paste each HTML file and its subject into **Authentication → Emails → Templates**. `npm run` is not needed to deploy these dashboard settings. `node scripts/generate-auth-emails.mjs` regenerates the files. The six authentication templates are `confirmation`, `recovery`, `invite`, `magic_link`, `email_change` and `reauthentication`. The seven security notification templates are provided for the corresponding notification switches; they send only when enabled in Supabase.
+
+Keep `{{ .ConfirmationURL }}` in the link templates so the existing `/auth/confirm` route can exchange Supabase's PKCE code for a session. Set Supabase's Site URL to the stable production origin and allow the exact `/auth/confirm` and `/auth/confirm?next=/reset-password` URLs for production and the local origin. After changing URLs, request a **new** verification or recovery email; links already issued retain their old destination. The current production origin is `https://ourlore-seven.vercel.app`; local development uses `http://localhost:3000`.
+
 ## Structure
 
 - `src/app/(public)`: public yearbook and its layout

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { createHash } from 'node:crypto';
 import { AuthPanel } from '@/components/auth-panel';
+import { SubmitButton } from '@/components/submit-button';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import {
@@ -52,7 +53,12 @@ export default async function Page({
           {user.email?.toLowerCase() === invite.email && (
             <form action={acceptExistingAccount}>
               <input type="hidden" name="token" value={token} />
-              <button className="button w-full">Accept invitation</button>
+              <SubmitButton
+                className="button w-full"
+                pendingLabel="Accepting invitation."
+              >
+                Accept invitation
+              </SubmitButton>
             </form>
           )}
         </>
@@ -87,7 +93,12 @@ export default async function Page({
               At least 12 characters.
             </span>
           </label>
-          <button className="button w-full">Create my account ↗</button>
+          <SubmitButton
+            className="button w-full"
+            pendingLabel="Creating your account."
+          >
+            Create my account ↗
+          </SubmitButton>
         </form>
       )}
       <p className="font-sans text-sm">

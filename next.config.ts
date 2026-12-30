@@ -9,7 +9,6 @@ const nextConfig: NextConfig = {
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
     ] }];
   },
-  distDir: process.env.NODE_ENV === 'production' ? '.next-build' : '.next',
   outputFileTracingIncludes: {
     '/studio/publishing': ['./node_modules/ffmpeg-static/ffmpeg*'],
   },

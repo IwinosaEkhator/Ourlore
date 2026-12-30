@@ -14,6 +14,6 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
     db.from('memory_attendees').select('user_id').eq('memory_id',id).eq('group_id',membership.group_id),
   ]);
   const ids=(members??[]).map(x=>x.user_id);
-  const {data:friends}=ids.length?await db.from('profiles').select('user_id,display_name,nickname').in('user_id',ids):{data:[]};
+  const {data:friends}=ids.length?await db.from('studio_profiles').select('user_id,display_name,nickname').in('user_id',ids):{data:[]};
   return <MemoryForm album={album} friends={friends??[]} attendees={(attendees??[]).map(x=>x.user_id)} error={(await searchParams).error}/>;
 }

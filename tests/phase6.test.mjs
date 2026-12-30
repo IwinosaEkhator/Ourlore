@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeRecap } from '../src/features/recaps/statistics.ts';
+import { summarizeRecap,publicRecapPayload } from '../src/features/recaps/statistics.ts';
 
 const memory=(id,date,location,category='hangout',pin=false)=>({id,title:id,story:'',starts_at:date,location_name:location,latitude:6.5,longitude:3.4,category,creator_id:'creator',recap_location_public:pin});
 const media=(id,memory_id,kind)=>({id,memory_id,kind,caption:'',is_group_picture:false,highlight_rank:null,uploader_id:'creator'});
@@ -14,3 +14,13 @@ test('private recap only includes attended, created or tagged memories',()=>{
   assert.deepEqual(result.memories.map(x=>x.id),['a','b']);assert.deepEqual(result.media.map(x=>x.id),['tag']);
 });
 test('pin coordinates require explicit consent',()=>{assert.equal(summarizeRecap([memory('a','2026-01-01T00:00:00Z','Place','hangout',true)],[],[],[]).places[0].latitude,6.5);});
+test('public recap payload excludes account identifiers and unapproved location data',()=>{
+  const source=summarizeRecap([memory('a','2026-01-01T00:00:00Z',null)],[media('p','a','photo')],[{memory_id:'a',user_id:'private-account'}],[]);
+  const payload=publicRecapPayload(source);
+  const serialized=JSON.stringify(payload);
+  assert.equal(payload.stats.firstHangout?.title,'a');
+  assert.equal(serialized.includes('creator_id'),false);
+  assert.equal(serialized.includes('uploader_id'),false);
+  assert.equal(serialized.includes('private-account'),false);
+  assert.equal(serialized.includes('latitude'),false);
+});

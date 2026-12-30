@@ -3,6 +3,16 @@ export type RecapMedia={id:string;memory_id:string;kind:string;caption:string;is
 export type Attendance={memory_id:string;user_id:string};
 export type Tag={media_id:string;user_id:string};
 export function publicRecapMemory<T extends RecapMemory>(memory:T):T{return {...memory,location_name:memory.public_location_name_consent?memory.location_name:null,latitude:memory.public_location_name_consent&&memory.recap_location_public?memory.latitude:null,longitude:memory.public_location_name_consent&&memory.recap_location_public?memory.longitude:null};}
+export function publicRecapPayload(data:ReturnType<typeof summarizeRecap>){
+  const {firstHangout,lastHangout,...numbers}=data.stats;
+  return {
+    stats:{...numbers,firstHangout:firstHangout?{title:firstHangout.title}:null,lastHangout:lastHangout?{title:lastHangout.title}:null},
+    places:data.places.map(place=>({name:place.name,count:place.count,latitude:place.latitude,longitude:place.longitude,
+      memories:place.memories.map(memory=>({id:memory.id,title:memory.title}))})),
+    memories:data.memories.map(memory=>({id:memory.id,title:memory.title,story:memory.story})),
+    media:data.media.map(item=>({id:item.id,kind:item.kind,caption:item.caption,is_group_picture:item.is_group_picture})),
+  };
+}
 export function summarizeRecap(memories:RecapMemory[],media:RecapMedia[],attendees:Attendance[],tags:Tag[],personId?:string){
   const taggedMemoryIds=new Set(media.filter(m=>tags.some(t=>t.media_id===m.id&&t.user_id===personId)).map(m=>m.memory_id));
   const selected=personId?memories.filter(m=>attendees.some(a=>a.memory_id===m.id&&a.user_id===personId)||m.creator_id===personId||taggedMemoryIds.has(m.id)):memories;

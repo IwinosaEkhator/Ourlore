@@ -9,6 +9,18 @@ type Album={id:string;title:string;story:string;starts_at:string|null;location_n
 type Friend={user_id:string;display_name:string|null;nickname:string|null};
 export function MemoryForm({album,friends,attendees,notice,error}:{album?:Album;friends:Friend[];attendees?:string[];notice?:string;error?:string}) {
   const date=album?.starts_at?new Date(new Date(album.starts_at).getTime()+3600000).toISOString().slice(0,16):'';
+  if (!album) return <main className="max-w-3xl py-12 pb-24">
+    <p className="eyebrow">A NEW CHAPTER</p><h1 className="editorial-heading my-6">Create a hangout.</h1>
+    <p className="muted max-w-xl font-sans text-sm">Start with the day. Add photos on the next screen; the story, people and place can wait.</p>
+    <FormMessage notice={notice} error={error}/>
+    <form action={createMemory} className="paper-card mt-7 space-y-6 p-6 font-sans text-sm sm:p-9">
+      <label className="block">What should we call this day?<input name="title" className="field mt-2" maxLength={120} placeholder="A day worth remembering" required/></label>
+      <DatePicker name="starts_at" label="When was it? (WAT)" withTime/>
+      <input type="hidden" name="category" value="hangout"/><input type="hidden" name="story" value=""/><input type="hidden" name="location_name" value=""/><input type="hidden" name="latitude" value=""/><input type="hidden" name="longitude" value=""/>
+      <p className="muted">This album starts private. You can fill in the rest any time.</p>
+      <MediaFormGuard/><SubmitButton pendingLabel="Creating…">Continue to photos →</SubmitButton>
+    </form>
+  </main>;
   return <main className="max-w-3xl py-12 pb-24"><p className="eyebrow">A NEW CHAPTER</p><h1 className="editorial-heading my-6">{album?'Edit this hangout.':'Create a hangout.'}</h1><FormMessage notice={notice} error={error}/><form action={album?updateMemory:createMemory} className="paper-card space-y-5 p-6 font-sans text-sm sm:p-9">{album && <input type="hidden" name="id" value={album.id}/>}
     <label className="block">Album title<input name="title" className="field mt-2" maxLength={120} defaultValue={album?.title} required/></label>
     <div className="grid gap-5 sm:grid-cols-2"><DatePicker name="starts_at" label="Date and time (WAT)" defaultValue={date} withTime/><Dropdown name="category" label="Category" defaultValue={album?.category??'hangout'} options={[{value:'hangout',label:'Hangout'},{value:'moment',label:'Moment'},{value:'celebration',label:'Celebration'},{value:'trip',label:'Trip'},{value:'other',label:'Other'}]}/></div>

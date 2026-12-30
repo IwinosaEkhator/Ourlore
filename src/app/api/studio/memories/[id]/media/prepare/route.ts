@@ -4,9 +4,11 @@ import { getStudioMembership } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isValidMediaSize } from '@/features/media/validation';
+import { consumeRateLimit } from '@/lib/rate-limit';
 export const runtime='nodejs';
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
   const session=await getStudioMembership();if(!session)return NextResponse.json({error:'Sign in first.'},{status:401});
+  if(!await consumeRateLimit('upload_prepare',session.user.id,30,3600))return NextResponse.json({error:'Upload limit reached. Try again later.'},{status:429});
   const origin=request.headers.get('origin');if(!origin||new URL(origin).host!==request.headers.get('host'))return NextResponse.json({error:'Origin rejected.'},{status:403});
   const {id}=await params;if(!/^[0-9a-f-]{36}$/i.test(id))return NextResponse.json({error:'Album unavailable.'},{status:404});
   const input=await request.json().catch(()=>null);

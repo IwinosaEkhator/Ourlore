@@ -66,6 +66,7 @@ export async function toggleFavorite(form:FormData) {
 }
 export async function deleteMedia(form:FormData) {
   const {user,membership}=await requireStudioMembership();
+  if(form.get('confirmation')!=='DELETE')redirect('/studio/photos?error=Type%20DELETE%20to%20confirm');
   const id=uuid.safeParse(form.get('id'));
   if (!id.success) redirect('/studio/photos?error=Media%20unavailable');
   const db=await createSupabaseServerClient();

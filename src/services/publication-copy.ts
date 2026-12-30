@@ -38,7 +38,7 @@ export async function createPublicCopy(item:Source) {
     } finally {await rm(directory,{recursive:true,force:true});}
     if(bytes.length>50*1024*1024)throw Error('Public video copy exceeds 50 MB.');
   }
-  const {error:uploadError}=await admin.storage.from('yearbook-copies').upload(path,bytes,{contentType:item.kind==='photo'?'image/webp':'video/mp4',upsert:false});
+  const {error:uploadError}=await admin.storage.from('yearbook-copies').upload(path,bytes,{contentType:item.kind==='photo'?'image/webp':'video/mp4',cacheControl:'0',upsert:false});
   if(uploadError)throw Error('Public copy upload failed.');
   return path;
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireStudioMembership } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { removeOrQueue } from '@/services/media-cleanup';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { memorySchema,parseAttendees,uuid } from './schema';
 
 function fields(form:FormData) {
@@ -32,7 +33,7 @@ export async function createMemory(form:FormData) {
   if (attendees.length) {
     const inserted=await db.from('memory_attendees').insert(attendees.map(id=>({group_id:membership.group_id,memory_id:data.id,user_id:id})));
     if (inserted.error) {
-      await db.from('memories').delete().eq('id',data.id).eq('group_id',membership.group_id).eq('creator_id',user.id);
+      await createAdminClient().from('memories').delete().eq('id',data.id).eq('group_id',membership.group_id).eq('creator_id',user.id);
       redirect('/studio/memories/new?error=Unable%20to%20tag%20friends');
     }
   }
@@ -66,13 +67,14 @@ export async function deleteMemory(form:FormData) {
   const id=uuid.safeParse(form.get('id'));
   if (!id.success) redirect('/studio/memories?error=Album%20unavailable');
   const db=await createSupabaseServerClient();
-  const {data:album}=await db.from('memories').select('id').eq('id',id.data).eq('group_id',membership.group_id).eq('creator_id',user.id).maybeSingle();
+  const {data:album}=await db.from('memories').select('id,title').eq('id',id.data).eq('group_id',membership.group_id).eq('creator_id',user.id).maybeSingle();
   if (!album) redirect('/studio/memories?error=Only%20the%20creator%20can%20delete%20this%20album');
+  if(form.get('confirmation')!==album.title)redirect(`/studio/memories/${id.data}?error=Type%20the%20album%20title%20to%20confirm%20deletion`);
   const {data:media}=await db.from('media_items').select('original_path,preview_path,public_path').eq('group_id',membership.group_id).eq('memory_id',id.data);
   const originals=(media??[]).map(m=>m.original_path).filter(p=>p.startsWith(`${membership.group_id}/${id.data}/`));
   const previews=(media??[]).map(m=>m.preview_path).filter((p):p is string=>Boolean(p?.startsWith(`${membership.group_id}/${id.data}/`)));
   const publicCopies=(media??[]).map(m=>m.public_path).filter((p):p is string=>Boolean(p?.startsWith(`${membership.group_id}/${id.data}/`)));
-  const {data,error}=await db.from('memories').delete().eq('id',id.data).eq('group_id',membership.group_id).eq('creator_id',user.id).select('id').maybeSingle();
+  const {data,error}=await createAdminClient().from('memories').delete().eq('id',id.data).eq('group_id',membership.group_id).eq('creator_id',user.id).select('id').maybeSingle();
   if (error || !data) redirect(`/studio/memories/${id.data}?error=Unable%20to%20delete%20album`);
   await removeOrQueue([...originals.map(path=>({bucket:'memory-originals' as const,path})),...previews.map(path=>({bucket:'memory-previews' as const,path})),...publicCopies.map(path=>({bucket:'yearbook-copies' as const,path}))]);
   revalidatePath('/studio/memories');

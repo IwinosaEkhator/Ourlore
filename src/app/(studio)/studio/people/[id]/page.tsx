@@ -8,7 +8,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}) {
   const db=await createSupabaseServerClient();
   const {data:member}=await db.from('group_memberships').select('role').eq('group_id',membership.group_id).eq('user_id',id).eq('status','active').maybeSingle();
   if (!member) notFound();
-  const {data:p}=await db.from('profiles').select('display_name,nickname,biography,favourite_memory,personal_quote,avatar_path,cover_path').eq('user_id',id).maybeSingle();
+  const {data:p}=await db.from('studio_profiles').select('display_name,nickname,biography,favourite_memory,personal_quote,avatar_path,cover_path').eq('user_id',id).maybeSingle();
   if (!p) notFound();
   const [{data:attended},{data:tags},{data:uploaded},{data:created}]=await Promise.all([
     db.from('memory_attendees').select('memory_id').eq('group_id',membership.group_id).eq('user_id',id).limit(100),

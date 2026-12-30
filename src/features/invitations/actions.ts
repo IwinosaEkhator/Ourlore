@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { requireOwner } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendInvitationEmail } from '@/services/invitation-email';
+import { consumeRateLimit } from '@/lib/rate-limit';
 
 export type InviteResult = {
   message: string;
@@ -35,6 +36,8 @@ async function issue(
     };
   if (host && base.host !== host && process.env.NODE_ENV !== 'development')
     return { message: 'Configured site URL does not match this deployment.' };
+  if (!await consumeRateLimit('invitation',ownerId,20,3600))
+    return { message: 'Invitation limit reached. Try again later.', tone:'error' };
   const token = randomBytes(32).toString('hex');
   const token_hash = createHash('sha256').update(token).digest('hex');
   const expires_at = new Date(Date.now() + 7 * 24 * 3600_000).toISOString();

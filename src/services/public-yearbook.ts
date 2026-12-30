@@ -38,8 +38,11 @@ export async function getPublicMemories(group:PublicGroup,options:{page?:number;
 }
 export async function getPublicMemory(group:PublicGroup,id:string) {
   if(!/^[a-f0-9-]{36}$/i.test(id))return null;
-  const {data}=await createAdminClient().from('memories').select('id,title,story,starts_at,location_name,public_location_name_consent,category,published_at').eq('group_id',group.id).eq('id',id).eq('visibility','public').not('published_at','is',null).maybeSingle();
-  return data?{...data,location_name:data.public_location_name_consent?data.location_name:null}:null;
+  const admin=createAdminClient();
+  const {data}=await admin.from('memories').select('id,title,story,starts_at,location_name,public_location_name_consent,category,published_at,cover_media_id').eq('group_id',group.id).eq('id',id).eq('visibility','public').not('published_at','is',null).maybeSingle();
+  if(!data)return null;
+  const {data:cover}=data.cover_media_id?await admin.from('media_items').select('id,caption').eq('id',data.cover_media_id).eq('memory_id',id).eq('group_id',group.id).eq('kind','photo').eq('visibility','public').not('public_path','is',null).maybeSingle():{data:null};
+  return {...data,location_name:data.public_location_name_consent?data.location_name:null,cover_media_id:cover?.id??null,cover_caption:cover?.caption??null};
 }
 export async function getPublicMedia(group:PublicGroup,options:{kind?:'photo'|'video';memoryId?:string;year?:string;location?:string;friend?:string;page?:number;groupPictures?:boolean;featured?:boolean}={}) {
   const admin=createAdminClient();const page=Math.min(100,Math.max(1,options.page||1));

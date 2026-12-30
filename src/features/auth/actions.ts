@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { invitationIsUsable } from '@/lib/access';
+import { consumeRateLimit } from '@/lib/rate-limit';
 
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(12).max(128);
@@ -26,6 +27,7 @@ export async function signIn(form: FormData) {
     .object({ email, password: z.string().min(1) })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) fail('/login', 'Check your email and password.');
+  if (!await consumeRateLimit('sign_in',parsed.data.email,10,600)) fail('/login','Too many sign-in attempts. Try again in ten minutes.');
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error)
@@ -53,6 +55,7 @@ export async function createInvitedAccount(form: FormData) {
       'Invalid invitation or password. Use at least 12 characters.',
     );
   const { email: address, password: secret, token: raw } = parsed.data;
+  if (!await consumeRateLimit('signup',address,5,3600)) fail('/access-denied','Too many attempts. Try again later.');
   const admin = createAdminClient();
   const hash = createHash('sha256').update(raw).digest('hex');
   const { data: invite } = await admin
@@ -91,6 +94,7 @@ export async function createInvitedAccount(form: FormData) {
 export async function resendVerification(form: FormData) {
   const parsed = email.safeParse(form.get('email'));
   if (!parsed.success) fail('/verify-email', 'Enter a valid email address.');
+  if (!await consumeRateLimit('verify_email',parsed.data,5,3600)) fail('/verify-email','Try again later.');
   const origin = originFromHeaders(await headers());
   const supabase = await createSupabaseServerClient();
   await supabase.auth.resend({
@@ -106,6 +110,7 @@ export async function resendVerification(form: FormData) {
 export async function requestPasswordReset(form: FormData) {
   const parsed = email.safeParse(form.get('email'));
   if (!parsed.success) fail('/forgot-password', 'Enter a valid email address.');
+  if (!await consumeRateLimit('password_reset',parsed.data,5,3600)) fail('/forgot-password','Try again later.');
   const origin = originFromHeaders(await headers());
   const supabase = await createSupabaseServerClient();
   await supabase.auth.resetPasswordForEmail(parsed.data, {

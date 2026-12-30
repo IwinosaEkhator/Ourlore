@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { detectMedia,isValidMediaSize,plausibleVideoContainer } from '@/features/media/validation';
 import { removeOrQueue } from '@/services/media-cleanup';
+import { logServerError } from '@/lib/server-log';
 export const runtime='nodejs';
 function fail(error:string,status=400){return NextResponse.json({error},{status});}
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
@@ -18,7 +19,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
   const {data:intent}=await admin.from('media_upload_intents').select('*').eq('id',mediaId).eq('group_id',session.membership.group_id).eq('memory_id',id).eq('uploader_id',session.user.id).is('finalized_at',null).gte('created_at',new Date(Date.now()-2*3600000).toISOString()).maybeSingle();
   if(!intent)return fail('Upload expired or already saved.',409);
   const {data:blob,error:downloadError}=await admin.storage.from('memory-originals').download(intent.original_path);
-  if(downloadError||!blob)return fail('Upload was not received. Retry.',409);
+  if(downloadError||!blob){logServerError('upload_download_failed',downloadError,{group_id:session.membership.group_id});return fail('Upload was not received. Retry.',409);}
   const bytes=new Uint8Array(await blob.arrayBuffer());
   const mime=detectMedia(bytes);
   if(mime!==intent.mime_type||bytes.length!==intent.expected_bytes||!isValidMediaSize(intent.kind,bytes.length)||(intent.kind==='video'&&!plausibleVideoContainer(bytes,mime??''))) {
@@ -37,14 +38,14 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
       const thumbBytes=new Uint8Array(await thumb.arrayBuffer());if(!detectMedia(thumbBytes)?.startsWith('image/'))throw Error('Invalid thumbnail');
       preview=await sharp(thumbBytes,{limitInputPixels:10_000_000,failOn:'error'}).resize(960,960,{fit:'inside',withoutEnlargement:true}).webp({quality:72}).toBuffer();
     }
-  } catch {return fail('Could not process media. Retry or choose a different file.');}
+  } catch (error) {logServerError('upload_processing_failed',error,{group_id:session.membership.group_id});return fail('Could not process media. Retry or choose a different file.');}
   if(preview.length>2_097_152)return fail('Preview too large.');
   const caption=String(form?.get('caption')??'').trim();if(caption.length>500)return fail('Caption too long.');
   const duration=Number(form?.get('duration_seconds')??0);if(intent.kind==='video'&&(!Number.isFinite(duration)||duration<0||duration>86400))return fail('Invalid duration.');
   const targetId=intent.replaces_media_id??mediaId;
   const previewPath=`${session.membership.group_id}/${id}/${targetId}/preview.${mediaId}.webp`;
-  const uploaded=await admin.storage.from('memory-previews').upload(previewPath,preview,{contentType:'image/webp',upsert:false});
-  if(uploaded.error)return fail('Preview upload failed. Retry.',503);
+  const uploaded=await admin.storage.from('memory-previews').upload(previewPath,preview,{contentType:'image/webp',cacheControl:'0',upsert:false});
+  if(uploaded.error){logServerError('upload_preview_failed',uploaded.error,{group_id:session.membership.group_id});return fail('Preview upload failed. Retry.',503);}
   const db=await createSupabaseServerClient();
   const {data:previous}=intent.replaces_media_id?await db.from('media_items').select('id,kind,original_path,preview_path,public_path,visibility').eq('id',targetId).eq('memory_id',id).eq('group_id',session.membership.group_id).eq('uploader_id',session.user.id).maybeSingle():{data:null};
   if(intent.replaces_media_id&&(!previous||previous.kind!==intent.kind)){
@@ -56,6 +57,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
   const query=previous?admin.from('media_items').update({...values,visibility:'private',published_at:null,public_path:null,highlight_rank:null}).eq('id',targetId).eq('group_id',session.membership.group_id).eq('uploader_id',session.user.id):admin.from('media_items').insert({id:targetId,...values});
   const {data:row,error}=await query.select('id').maybeSingle();
   if(error||!row) {
+    logServerError('upload_save_failed',error,{group_id:session.membership.group_id});
     const {data:existing}=await db.from('media_items').select('id,original_path').eq('id',targetId).eq('group_id',session.membership.group_id).maybeSingle();
     if(existing?.original_path===intent.original_path)return NextResponse.json({id:targetId,kind:intent.kind});
     await removeOrQueue([{bucket:'memory-originals',path:intent.original_path},{bucket:'memory-previews',path:previewPath}]);

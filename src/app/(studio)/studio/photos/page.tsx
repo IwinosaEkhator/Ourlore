@@ -6,6 +6,6 @@ export default async function Page({searchParams}:{searchParams:Promise<GalleryF
   const {user,membership}=await requireStudioMembership();const filters=await searchParams;
   const result=await listMedia(membership.group_id,'photo',filters,user.id);
   const db=await createSupabaseServerClient();const {data:members}=await db.from('group_memberships').select('user_id').eq('group_id',membership.group_id).eq('status','active');
-  const ids=(members??[]).map(x=>x.user_id);const {data:friends}=ids.length?await db.from('profiles').select('user_id,display_name').in('user_id',ids):{data:[]};
+  const ids=(members??[]).map(x=>x.user_id);const {data:friends}=ids.length?await db.from('studio_profiles').select('user_id,display_name').in('user_id',ids):{data:[]};
   return <MediaGallery kind="photo" items={result.items.map(x=>({...x,kind:'photo'}))} count={result.count} page={result.page} filters={filters} friends={friends??[]}/>;
 }

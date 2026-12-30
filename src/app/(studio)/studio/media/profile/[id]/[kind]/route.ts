@@ -9,7 +9,7 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string;k
   const db=await createSupabaseServerClient();
   const {data:member}=await db.from('group_memberships').select('user_id').eq('group_id',membership.group_id).eq('user_id',id).eq('status','active').maybeSingle();
   if (!member) return new NextResponse(null,{status:404});
-  const {data:p}=await db.from('profiles').select('avatar_path,cover_path').eq('user_id',id).maybeSingle();
+  const {data:p}=await db.from('studio_profiles').select('avatar_path,cover_path').eq('user_id',id).maybeSingle();
   const path=kind==='avatar'?p?.avatar_path:p?.cover_path;
   if (!path || !path.startsWith(kind==='avatar'?`${id}/`:`profiles/${id}/`)) return new NextResponse(null,{status:404});
   const {data,error}=await createAdminClient().storage.from(kind==='avatar'?'avatars':'ourlore-media').download(path);
